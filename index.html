@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REI DO APK - LIVE Arena</title>
+    <style>
+        :root {
+            --gold: linear-gradient(to bottom, #cfc09f 22%, #634f2c 24%, #cfc09f 26%, #cfc09f 27%, #ffecb3 40%, #3a2c0f 78%);
+            --neon-gold: #ffd700;
+        }
+
+        body {
+            background-color: #050505;
+            color: white;
+            font-family: 'Arial Black', sans-serif;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* TELA DE LOGIN / ACESSO */
+        #access-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #000;
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .login-box {
+            background: #111;
+            padding: 40px;
+            border: 2px solid gold;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+        }
+
+        .btn-access {
+            background: var(--gold);
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 10px;
+            width: 280px;
+            font-size: 14px;
+            text-transform: uppercase;
+            color: #2a1f0a;
+            transition: 0.3s;
+        }
+
+        /* INDICADOR DE LIVE */
+        .live-status-dot {
+            height: 10px; width: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        .status-off { background-color: #ff0000; box-shadow: 0 0 8px #ff0000; }
+        .status-on { background-color: #00ff00; box-shadow: 0 0 8px #00ff00; }
+
+        /* PAINEL ADMIN */
+        #admin-audience-panel {
+            display: none;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid gold;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .rei-title {
+            font-size: 42px;
+            background: var(--gold);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+            width: 95%;
+            max-width: 1100px;
+        }
+
+        .setup-panel {
+            background: #111;
+            padding: 20px;
+            border-radius: 20px;
+            border: 2px solid #333;
+            width: 280px;
+        }
+
+        .input-group {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .score-tag {
+            background: gold; color: black;
+            padding: 2px 8px; border-radius: 4px;
+            font-size: 12px; font-weight: bold;
+            min-width: 60px; text-align: center;
+        }
+
+        input {
+            flex: 1; padding: 8px;
+            background: #000; border: 1px solid #444;
+            color: #fff; border-radius: 5px;
+            font-family: sans-serif;
+        }
+
+        /* REGRAS DO ESPECTADOR (CSS) */
+        body.viewer-mode input { 
+            pointer-events: none; 
+            background: transparent; 
+            border: none; 
+            font-weight: bold;
+            color: gold;
+        }
+        body.viewer-mode #spin-btn, 
+        body.viewer-mode #reset-btn { 
+            display: none !important; 
+        }
+
+        .machine-container {
+            background: #1a1a1a;
+            padding: 25px;
+            border-radius: 30px;
+            border: 6px solid #333;
+            flex: 1; min-width: 320px;
+        }
+
+        .status-display {
+            background: #000; border: 2px solid gold;
+            padding: 10px; border-radius: 10px;
+            text-align: center; margin-bottom: 20px;
+        }
+
+        .slot-window {
+            display: flex; gap: 5px;
+            background-color: #000; padding: 20px;
+            border-radius: 15px; border: 4px solid #444;
+            height: 80px; justify-content: center;
+        }
+
+        .reel {
+            width: 100px; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: bold;
+            background: #0a0a0a; border-radius: 5px;
+            border: 1px solid #222;
+        }
+
+        #spin-btn {
+            background: var(--gold);
+            padding: 15px 0; width: 100%;
+            margin-top: 20px; font-size: 24px;
+            border-radius: 50px; cursor: pointer;
+            border: none; font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        #msg { margin-top: 20px; text-align: center; color: #ffd700; font-size: 18px; }
+    </style>
+</head>
+<body id="main-body">
+
+    <div id="access-screen">
+        <h1 class="rei-title">REI DO APK</h1>
+        <div class="login-box">
+            <h2 style="color: gold; margin-bottom: 25px;">ARENA DE TRANSMISSÃO</h2>
+            
+            <button class="btn-access" onclick="requestAdmin()">
+                PAINEL ADMINISTRADOR
+            </button>
+
+            <button id="viewer-btn" class="btn-access" style="background:#222; color:white; border: 1px solid #444;" onclick="startViewer()">
+                <span id="dot" class="live-status-dot status-off"></span>
+                <span id="live-text">LIVE OFFLINE</span>
+            </button>
+            
+            <p id="alert-msg" style="color: #ff4444; font-size: 12px; margin-top: 15px; display: none; font-weight: bold;">
+                TRANSMISSÃO ENCERRADA PELO ADM!
+            </p>
+        </div>
+    </div>
+
+    <h1 class="rei-title">REI DO APK</h1>
+
+    <div class="main-container">
+        <div class="setup-panel">
+            <div id="admin-audience-panel">
+                <div style="font-size: 11px; color: gold; letter-spacing: 1px;">AO VIVO • <span id="online-count" style="color: #00ff00;">0</span> ESPECTADORES</div>
+            </div>
+
+            <h3 style="color:gold; margin-bottom: 15px; font-size: 14px;">PLACAR DA TRANSMISSÃO</h3>
+            <div id="participants-list">
+                <div class="input-group"><span class="score-tag" id="s1">0 pts</span><input type="text" id="p1" placeholder="Participante 1..."></div>
+                <div class="input-group"><span class="score-tag" id="s2">0 pts</span><input type="text" id="p2" placeholder="Participante 2..."></div>
+                <div class="input-group"><span class="score-tag" id="s3">0 pts</span><input type="text" id="p3" placeholder="Participante 3..."></div>
+                <div class="input-group"><span class="score-tag" id="s4">0 pts</span><input type="text" id="p4" placeholder="Participante 4..."></div>
+                <div class="input-group"><span class="score-tag" id="s5">0 pts</span><input type="text" id="p5" placeholder="Participante 5..."></div>
+            </div>
+            <button id="reset-btn" onclick="terminateLive()" style="width:100%; background:linear-gradient(#800, #400); color:white; border:none; padding:12px; border-radius:8px; cursor:pointer; margin-top:15px; font-weight: bold; font-size: 12px;">DESLIGAR TRANSMISSÃO</button>
+        </div>
+
+        <div class="machine-container">
+            <div class="status-display">
+                <span id="current-player" style="color:white; font-size:18px; text-transform: uppercase;">AGUARDANDO ADMIN</span><br>
+                <span id="current-attempt" style="color:gold; font-size:22px; font-weight:bold;">TENTATIVA: 0/3</span>
+            </div>
+
+            <div class="slot-window">
+                <div id="reel0" class="reel">-</div>
+                <div id="reel1" class="reel">-</div>
+                <div id="reel2" class="reel">-</div>
+                <div id="reel3" class="reel">-</div>
+                <div id="reel4" class="reel">-</div>
+            </div>
+
+            <button id="spin-btn" onclick="adminSpin()">GIRAR ROLETA AO VIVO</button>
+            <div id="msg">SINAL ESTÁVEL 📡</div>
+        </div>
+    </div>
+
+<script>
+    let isAdmin = false;
+    let isSpinning = false;
+
+    // --- MOTOR DE TRANSMISSÃO (LOOP DE 1 SEGUNDO) ---
+    setInterval(() => {
+        const liveOn = localStorage.getItem('live_ativa') === 'true';
+        const dot = document.getElementById('dot');
+        const text = document.getElementById('live-text');
+
+        // Atualiza UI da tela de entrada
+        if(liveOn) {
+            dot.className = "live-status-dot status-on";
+            text.innerText = "ASSISTIR LIVE (ONLINE)";
+        } else {
+            dot.className = "live-status-dot status-off";
+            text.innerText = "LIVE OFFLINE";
+            // Expulsa espectadores se o admin fechar
+            if(!isAdmin && document.getElementById('access-screen').style.display === 'none') {
+                location.reload();
+            }
+        }
+
+        // Se for espectador, recebe os dados do admin
+        if(!isAdmin && liveOn) {
+            receiveStream();
+        }
+    }, 1000);
+
+    // --- FUNÇÕES DO ADMINISTRADOR ---
+    function requestAdmin() {
+        if(prompt("SENHA MESTRE:") === "3433") {
+            isAdmin = true;
+            localStorage.setItem('live_ativa', 'true');
+            localStorage.setItem('live_spectators', '0'); // Reset ao iniciar
+            document.getElementById('admin-audience-panel').style.display = "block";
+            document.getElementById('access-screen').style.display = "none";
+            sendStream(); 
+        }
+    }
+
+    function terminateLive() {
+        if(confirm("ISSO IRÁ DERRUBAR A TRANSMISSÃO PARA TODOS. CONTINUAR?")) {
+            localStorage.setItem('live_ativa', 'false');
+            location.reload();
+        }
+    }
+
+    // Envia tudo do Admin para o "Servidor" (LocalStorage)
+    function sendStream() {
+        if(!isAdmin) return;
+        const gameData = {
+            players: [
+                document.getElementById('p1').value,
+                document.getElementById('p2').value,
+                document.getElementById('p3').value,
+                document.getElementById('p4').value,
+                document.getElementById('p5').value
+            ],
+            scores: [
+                document.getElementById('s1').innerText,
+                document.getElementById('s2').innerText,
+                document.getElementById('s3').innerText,
+                document.getElementById('s4').innerText,
+                document.getElementById('s5').innerText
+            ],
+            info: {
+                player: document.getElementById('current-player').innerText,
+                attempt: document.getElementById('current-attempt').innerText,
+                msg: document.getElementById('msg').innerText
+            },
+            reels: [
+                document.getElementById('reel0').innerText,
+                document.getElementById('reel1').innerText,
+                document.getElementById('reel2').innerText,
+                document.getElementById('reel3').innerText,
+                document.getElementById('reel4').innerText
+            ]
+        };
+        localStorage.setItem('broadcast_payload', JSON.stringify(gameData));
+        document.getElementById('online-count').innerText = localStorage.getItem('live_spectators') || "0";
+    }
+
+    async function adminSpin() {
+        if(isSpinning || !isAdmin) return;
+        isSpinning = true;
+        const items = ['NETFLIX', 'PRIME', 'HBO', 'DISNEY', 'STAR', 'GLOBO'];
+        
+        let frames = 0;
+        const loop = setInterval(() => {
+            for(let i=0; i<5; i++) {
+                document.getElementById(`reel${i}`).innerText = items[Math.floor(Math.random()*items.length)];
+            }
+            sendStream(); // Sincroniza cada frame do giro
+            if(frames++ > 15) {
+                clearInterval(loop);
+                isSpinning = false;
+                document.getElementById('msg').innerText = "SORTEIO REALIZADO!";
+                sendStream();
+            }
+        }, 100);
+    }
+
+    // --- FUNÇÕES DO ESPECTADOR ---
+    function startViewer() {
+        if(localStorage.getItem('live_ativa') !== 'true') {
+            document.getElementById('alert-msg').style.display = 'block';
+            return;
+        }
+        isAdmin = false;
+        document.body.classList.add('viewer-mode');
+        document.getElementById('access-screen').style.display = "none";
+        
+        // Contador de audiência
+        let c = parseInt(localStorage.getItem('live_spectators') || "0");
+        localStorage.setItem('live_spectators', c + 1);
+
+        window.onbeforeunload = () => {
+            let current = parseInt(localStorage.getItem('live_spectators') || "0");
+            localStorage.setItem('live_spectators', Math.max(0, current - 1));
+        };
+    }
+
+    function receiveStream() {
+        const payload = localStorage.getItem('broadcast_payload');
+        if(!payload) return;
+        const data = JSON.parse(payload);
+
+        // Sincroniza Nomes e Pontos
+        for(let i=0; i<5; i++) {
+            document.getElementById(`p${i+1}`).value = data.players[i];
+            document.getElementById(`s${i+1}`).innerText = data.scores[i];
+            document.getElementById(`reel${i}`).innerText = data.reels[i];
+        }
+        // Sincroniza Status
+        document.getElementById('current-player').innerText = data.info.player;
+        document.getElementById('current-attempt').innerText = data.info.attempt;
+        document.getElementById('msg').innerText = data.info.msg;
+    }
+
+    // Admin envia dados sempre que digita algo
+    document.querySelectorAll('input').forEach(input => {
+        input.addEventListener('input', () => { if(isAdmin) sendStream(); });
+    });
+</script>
+</body>
+</html>
